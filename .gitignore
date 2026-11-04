@@ -1,0 +1,13 @@
+# Virtual environment (Python local environment)
+venv/
+
+
+*.pth
+
+efficientnet_b0_best*
+
+# Datasets and local testing data
+data_test/
+
+# Logs and checkpoints
+thought.txt
