@@ -11,3 +11,5 @@ data_test/
 
 # Logs and checkpoints
 thought.txt
+
+best.pt
