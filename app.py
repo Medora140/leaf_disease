@@ -96,78 +96,93 @@ DEFAULT_REMEDY = {
     "action": "1. Isolate the affected pot from neighboring plants.\n2. Prune heavily damaged leaves.\n3. Spray cold-pressed Neem oil (5ml/L water) as a broad-spectrum preventive."
 }
 
-# 5. INFERENCE FUNCTION
+# 5. INFERENCE FUNCTION (FIXED STAGE 1 + STAGE 2 HANDOFF)
 def two_stage_diagnosis(input_image):
     if input_image is None:
         return None, "Please upload an image.", "", ""
 
     img_rgb = np.array(input_image.convert("RGB"))
     img_h, img_w, _ = img_rgb.shape
+    total_area = img_w * img_h
 
-    # --- STAGE 1: YOLO DETECTION ---
+    # --- STAGE 1: YOLO26 DETECTION ---
     yolo_results = yolo_detector(img_rgb, conf=0.15, verbose=False)[0]
     
     annotated_img = img_rgb.copy()
     crop_to_classify = img_rgb
-    detection_status = "Direct full-image analysis (No isolated leaf sub-box)."
+    leaf_detected_by_yolo = False
+    detection_status = "Direct full-image analysis (No sub-box isolated)."
 
     if len(yolo_results.boxes) > 0:
-        boxes = yolo_results.boxes
-        best_box_idx = int(torch.argmax(boxes.conf).item())
-        box_coords = boxes.xyxy[best_box_idx].cpu().numpy().astype(int)
-        
-        xmin, ymin, xmax, ymax = box_coords
-        box_area = (xmax - xmin) * (ymax - ymin)
-        total_area = img_w * img_h
-
-        # Only crop if YOLO detected an actual localized sub-region (<85% of image)
-        # and has meaningful size (>40px)
-        if (box_area < 0.85 * total_area) and ((xmax - xmin) > 40) and ((ymax - ymin) > 40):
-            # Add 20% margin padding around the crop to preserve leaf structure
-            pad_w = int((xmax - xmin) * 0.20)
-            pad_h = int((ymax - ymin) * 0.20)
+        # Filter out YOLO class 10 ("background without leaves")
+        valid_candidates = []
+        for i, box in enumerate(yolo_results.boxes):
+            cls_id = int(box.cls.item())
+            conf_val = float(box.conf.item())
+            xmin, ymin, xmax, ymax = box.xyxy[0].cpu().numpy().astype(int)
+            area = max(1, (xmax - xmin) * (ymax - ymin))
             
-            c_xmin = max(0, xmin - pad_w)
-            c_ymin = max(0, ymin - pad_h)
-            c_xmax = min(img_w, xmax + pad_w)
-            c_ymax = min(img_h, ymax + pad_h)
+            if cls_id != 10 and (xmax - xmin) > 40 and (ymax - ymin) > 40:
+                # Score by confidence * sqrt(area) so full leaves beat tiny stem tips
+                score = conf_val * (area ** 0.5)
+                valid_candidates.append((score, conf_val, area, (xmin, ymin, xmax, ymax)))
 
-            crop_to_classify = img_rgb[c_ymin:c_ymax, c_xmin:c_xmax]
-            detection_status = f"Leaf region isolated by YOLO [BBox: ({xmin}, {ymin}) to ({xmax}, {ymax})]"
-            
-            # Draw bounding box
-            cv2.rectangle(annotated_img, (xmin, ymin), (xmax, ymax), (0, 255, 0), 3)
-            cv2.putText(annotated_img, "Target Leaf", (xmin, max(25, ymin - 10)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-        else:
-            detection_status = "Global leaf detection (Entire leaf/plant analyzed)."
+        if valid_candidates:
+            leaf_detected_by_yolo = True
+            valid_candidates.sort(key=lambda x: x[0], reverse=True)
+            _, best_conf, box_area, (xmin, ymin, xmax, ymax) = valid_candidates[0]
 
-    # --- STAGE 2: CLASSIFICATION ---
+            if box_area < 0.85 * total_area:
+                # Add 20% padding to keep leaf margins and venation intact
+                pad_w = int((xmax - xmin) * 0.20)
+                pad_h = int((ymax - ymin) * 0.20)
+                
+                c_xmin = max(0, xmin - pad_w)
+                c_ymin = max(0, ymin - pad_h)
+                c_xmax = min(img_w, xmax + pad_w)
+                c_ymax = min(img_h, ymax + pad_h)
+
+                crop_to_classify = img_rgb[c_ymin:c_ymax, c_xmin:c_xmax]
+                detection_status = f"Leaf isolated by YOLO26 ({best_conf*100:.1f}% det conf)"
+                
+                cv2.rectangle(annotated_img, (xmin, ymin), (xmax, ymax), (0, 255, 0), 3)
+                cv2.putText(annotated_img, "Target Leaf", (xmin, max(25, ymin - 10)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+            else:
+                detection_status = "Full-frame leaf detected by YOLO26."
+
+    # --- STAGE 2: EFFICIENTNET-B0 CLASSIFICATION ---
     augmented = classifier_transform(image=crop_to_classify)
     tensor_img = augmented["image"].unsqueeze(0).to(DEVICE)
 
     with torch.no_grad():
-        outputs = classifier(tensor_img)
-        probabilities = torch.softmax(outputs, dim=1)[0]
+        logits = classifier(tensor_img)[0]
+        
+        # If YOLO26 already confirmed a leaf is present, suppress 'background_other' (index 3)
+        # so blurred outdoor bokeh backgrounds don't override a valid leaf detection
+        if leaf_detected_by_yolo:
+            bg_idx = class_names.index("background_other")
+            logits[bg_idx] = -1e9
+            
+        probabilities = torch.softmax(logits, dim=0)
         top3_prob, top3_idx = torch.topk(probabilities, 3)
 
     pred_class = class_names[top3_idx[0].item()]
     top_confidence = top3_prob[0].item() * 100
 
-    # Format top-3 probability readout
     top3_details = "**Top Candidates:**\n"
     for i in range(3):
         c_name = class_names[top3_idx[i].item()].replace('_', ' ').title()
         c_prob = top3_prob[i].item() * 100
         top3_details += f"- **{c_name}**: {c_prob:.2f}%\n"
 
-    # Only reject if 'background_other' is strongly dominant (>75%) or top confidence is negligible (<20%)
-    if (pred_class == "background_other" and top_confidence > 75.0) or (top_confidence < 20.0):
+    # Reject only if NEITHER stage found a leaf
+    if not leaf_detected_by_yolo and (pred_class == "background_other" or top_confidence < 25.0):
         return (
             annotated_img,
             "⚠️ Non-Leaf Background Detected",
             f"Confidence: {top_confidence:.2f}%",
-            "The image appears to be soil, background, or blurred. Please take a clear photo closer to the infected leaf.\n\n" + top3_details
+            "No plant leaf was detected. Please take a clear photo closer to the leaf.\n\n" + top3_details
         )
 
     remedy_info = REMEDIES.get(pred_class, DEFAULT_REMEDY)
