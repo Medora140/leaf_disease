@@ -1,0 +1,83 @@
+.botanical-film {
+  --paper: #f8f8f6;
+  --ivory: #faf8ed;
+  --gutter: clamp(22px, 5.3vw, 90px);
+  background: var(--paper);
+  color: var(--ivory);
+}
+.botanical-film a { color: inherit; text-decoration: none; }
+.film-run { height: 390svh; position: relative; }
+.film-stage, .film-still {
+  --open: 1;
+  --middle: 0;
+  --final: 0;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 330px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.film-picture, .film-shade, .film-grain, .film-media { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film-picture { overflow: hidden; clip-path: inset(var(--inset, 0%)); background: #172922; }
+.film-media { object-fit: cover; }
+.film-grain { pointer-events: none; opacity: .6; }
+.film-shade {
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(5 22 17 / .78) 0%, rgb(5 22 17 / .54) 35%, transparent 73%),
+    linear-gradient(0deg, rgb(6 18 12 / .56), transparent 28%, transparent 75%, rgb(6 18 12 / .35));
+}
+.film-nav, .film-controls { position: absolute; left: var(--gutter); right: var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.film-nav { top: 0; padding: clamp(16px, 3.1vh, 32px) 0; border-bottom: 1px solid #ffffff47; z-index: 3; }
+.film-nav nav, .film-brand, .film-scan, .film-controls a, .film-controls button { display: inline-flex; align-items: center; }
+.film-brand { gap: .48em; font-size: clamp(21px, 2.1vw, 31px); font-weight: 600; letter-spacing: -.065em; }
+.film-brand svg { width: 1.05em; height: 1.05em; color: #d4e9a3; stroke-width: 1.5; }
+.film-nav nav { gap: clamp(16px, 2.5vw, 44px); font-size: .91rem; }
+.film-nav-secondary:hover, .film-controls a:hover { text-decoration: underline; text-underline-offset: .26em; }
+.film-scan { background: #000000; color: #19332a; gap: .7rem; padding: .67rem 1.12rem; border-radius: 3rem; font-weight: 650; }
+.film-scan:hover { background: #f3f7df; }
+.film-copy { position: absolute; z-index: 1; left: var(--gutter); top: 47%; transform: translateY(-40%); max-width: min(90%, 58rem); pointer-events: none; }
+.film-title {
+  font-family: "Hanken Grotesk", "Segoe UI", sans-serif;
+  font-size: clamp(4.6rem, 8.3vw, 9.4rem);
+  font-weight: 450; letter-spacing: -.072em; line-height: .92; margin: 0;
+}
+.film-title em { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 1.11em; color: #e8efc7; letter-spacing: -.055em; }
+.film-copy p { margin: clamp(1.35rem, 3vh, 2.1rem) 0 0; width: min(34ch, 100%); font-size: clamp(1rem, 1.2vw, 1.22rem); line-height: 1.47; text-wrap: pretty; }
+.film-opening { opacity: var(--open); filter: blur(calc((1 - var(--open)) * 4px)); }
+.film-opening .air-w { display: inline-block; animation: title-focus 900ms ease-out backwards; }
+.film-opening .air-w:nth-child(2) { animation-delay: 75ms; }
+.film-opening em .air-w { animation-delay: 140ms; }
+@keyframes title-focus { from { opacity: .1; transform: translateY(.14em); filter: blur(7px); } }
+.film-middle { opacity: var(--middle); transform: translateY(calc(-40% + (1 - var(--middle)) * 28px)); }
+.film-final { opacity: var(--final); transform: translateY(calc(-40% + (1 - var(--final)) * 24px)); }
+.film-controls { z-index: 2; bottom: max(31px, env(safe-area-inset-bottom)); font-size: .8rem; font-weight: 500; }
+.film-controls a, .film-controls button { gap: .75rem; }
+.film-controls button { border: 1px solid #ffffff62; padding: .65rem .95rem; border-radius: 2rem; color: inherit; background: #14251e70; cursor: pointer; }
+.film-disc { display: grid; place-items: center; height: 40px; width: 40px; border: 1px solid #ffffff70; border-radius: 50%; }
+.film-track { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: #dee6bb; transform: scaleX(var(--progress,0)); transform-origin: left; }
+.film-still { position: relative; background: #16291d; }
+.film-still-end { height: 72svh; }
+.botanical-film :focus-visible { outline: 3px solid #ecf5aa; outline-offset: 4px; }
+@media (max-width: 680px) {
+  .film-nav-secondary { display: none; }
+  .film-scan { font-size: .85rem; }
+  .film-run { height: 295svh; }
+  .film-copy { top: auto; bottom: max(20%, 6.2rem); transform: none; max-width: calc(100% - var(--gutter) * 2); }
+  .film-title { font-size: clamp(3.7rem, 14vw, 5.5rem); }
+  .film-copy p { width: min(30ch, 100%); }
+  .film-shade { background: linear-gradient(0deg, rgb(6 23 18 / .92) 0%, rgb(6 23 18 / .56) 42%, transparent 73%, rgb(6 23 18 / .45)); }
+  .film-controls { bottom: max(18px, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 490px) and (min-aspect-ratio: 4/5) {
+  .film-nav { padding-block: 8px; }
+  .film-copy { top: 45%; bottom: auto; transform: translateY(-30%); }
+  .film-title { font-size: clamp(2.7rem, 11svh, 4.3rem); }
+  .film-copy p { margin-top: .55rem; font-size: .9rem; width: 45ch; }
+  .film-controls { bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .botanical-film *, .botanical-film *::after { animation: none !important; transition: none !important; }
+}
+

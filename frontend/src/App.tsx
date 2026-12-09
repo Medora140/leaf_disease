@@ -3,7 +3,7 @@ import leafHealth from "./assets/evs_cover_02_leaf_health.webp";
 import digitalBotanical from "./assets/evs_cover_03_digital_botanical.webp";
 import carefulObservation from "./assets/evs_cover_05_careful_observation.webp";
 import { LeafDiagnosticTool } from "@/components/LeafDiagnosticTool";
-import EditorialHero from "@/components/ui/editorial-hero";
+import CabinToSkyFilmHero from "@/components/ui/cabin-to-sky-film-hero";
 
 const processSteps = [
   {
@@ -47,7 +47,7 @@ const supportedPlants = [
 function App() {
   return (
     <div className="page-shell">
-      <EditorialHero />
+      <CabinToSkyFilmHero />
 
       <main>
         <section
@@ -57,16 +57,8 @@ function App() {
           <div className="section-container">
             <div className="section-heading-row">
               <div>
-                <p className="section-kicker">A small ritual, made clearer</p>
-                <h2 className="section-title">
-                  A little more <span className="serif-italic">carefully</span>{" "}
-                  observed.
-                </h2>
+                <h2 className="section-title">How the <span className="serif-italic">scan works.</span></h2>
               </div>
-              <p className="section-intro">
-                From a single photograph to a more confident next step, each
-                part of the scan is designed to feel simple and considered.
-              </p>
             </div>
             <div className="process-grid">
               {processSteps.map((step) => (
@@ -78,7 +70,7 @@ function App() {
                     loading="lazy"
                   />
                   <div className="process-content">
-                    <span className="step-index">{step.number} · Step</span>
+                    <span className="step-index">Step {step.number}</span>
                     <h3>{step.title}</h3>
                     <p>{step.description}</p>
                   </div>
@@ -102,13 +94,13 @@ function App() {
               />
             </div>
             <div className="scope-copy">
-              <p className="section-kicker">Made for everyday growing</p>
+              <p className="section-kicker">Plant guide</p>
               <h2 className="section-title">
                 Built for <span className="serif-italic">balcony</span>{" "}
                 gardens.
               </h2>
               <p>
-                Trained across <strong>21 distinct health and disease states</strong>{" "}
+                Trained across <strong>20 plant-health labels and one background class</strong>{" "}
                 covering everyday Indian kitchen herbs, ornamentals, and
                 fruiting crops—including Tomato, Aloe Vera, Hibiscus, Tulsi,
                 Curry Leaf, Coriander, Green Chilli, Pepper, and Rose.
@@ -119,7 +111,7 @@ function App() {
                     {plant}
                   </span>
                 ))}
-                <span className="plant-chip">+ 12 more classes</span>
+
               </div>
             </div>
           </div>
@@ -128,7 +120,7 @@ function App() {
         <section id="scanner" className="editorial-section scanner-section">
           <div className="section-container">
             <div className="scanner-heading">
-              <p className="section-kicker">A closer look at your garden</p>
+              <p className="section-kicker">Leaf scanner</p>
               <h2 className="section-title">
                 Begin with one <span className="serif-italic">leaf.</span>
               </h2>
@@ -152,7 +144,7 @@ function App() {
       </main>
 
       <footer className="section-container site-footer">
-        <span>UrbanLeaf · A thoughtful companion for the home garden</span>
+        <span>UrbanLeaf · Bengaluru</span>
         <a className="header-link" href="#top">
           Back to top ↑
         </a>
