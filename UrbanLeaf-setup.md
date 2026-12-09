@@ -23,4 +23,4 @@ Open the local URL Vite prints. The development proxy forwards image uploads to 
 
 The archive includes the tested `frontend/dist` output. To rebuild after editing, run `npm.cmd run build` in `frontend`. Serve the contents of `dist` over HTTP and route `/api/predict` to FastAPI. Opening `dist/index.html` directly from a file browser does not provide this web server.
 
-The scroll-controlled desktop and portrait films were made from the five project images. Reduced-motion mode uses two stills. Sound starts muted and runs only after the visitor enables it.
+The scroll-controlled desktop and portrait films were made from the five project images. Reduced-motion mode uses two stills. The hero film is silent.

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight, Leaf, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Leaf } from "lucide-react";
 import wideFilm from "@/assets/film/leaves-wide.mp4";
 import portraitFilm from "@/assets/film/leaves-portrait.mp4";
 import wideStart from "@/assets/film/wide-start.webp";
@@ -100,54 +100,13 @@ function Still({ end = false }: { end?: boolean }) {
   return <picture aria-hidden="true"><source media="(max-aspect-ratio: 4/5)" srcSet={end ? portraitEnd : portraitStart} /><img className="film-media" alt="" fetchPriority={end ? "auto" : "high"} src={end ? wideEnd : wideStart} /></picture>;
 }
 
-// Generate a soft breeze on demand. Audio is suspended when the film leaves the viewport.
-function createBreeze() {
-  const context = new AudioContext();
-  const length = context.sampleRate * 3;
-  const buffer = context.createBuffer(1, length, context.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) samples[i] = Math.random() * 2 - 1;
-  const noise = context.createBufferSource();
-  noise.buffer = buffer;
-  noise.loop = true;
-  const filter = context.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.value = 680;
-  const gain = context.createGain();
-  gain.gain.value = 0.055;
-  noise.connect(filter).connect(gain).connect(context.destination);
-  noise.start();
-  return { context, filter };
-}
-
 function Film() {
   const run = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const grain = useRef<HTMLDivElement>(null);
-  const audio = useRef<ReturnType<typeof createBreeze> | null>(null);
   const portrait = usePreference("(max-aspect-ratio: 4/5)");
-  const [sound, setSound] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [canSound] = useState(() => typeof AudioContext !== "undefined");
-  useEffect(() => {
-    return () => { void audio.current?.context.close().catch(() => {}); audio.current = null; };
-  }, []);
-  useEffect(() => {
-    const node = stage.current;
-    if (!node || !sound || !audio.current) return;
-    const ctx = audio.current.context;
-    let visible = true;
-    function sync() {
-      if (ctx.state === "closed") return;
-      if (visible && !document.hidden) void ctx.resume().catch(() => {});
-      else void ctx.suspend().catch(() => {});
-    }
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
-    observer.observe(node);
-    document.addEventListener("visibilitychange", sync);
-    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", sync); };
-  }, [sound]);
   useEffect(() => {
     const section = run.current;
     const frame = stage.current;
@@ -180,9 +139,6 @@ function Film() {
       frame.style.setProperty("--final", String(final));
       frame.style.setProperty("--inset", (smooth((progress - 0.93) / 0.07) * 3).toFixed(3) + "%");
       frame.style.setProperty("--progress", String(filmProgress));
-      if (audio.current && audio.current.context.state === "running") {
-        audio.current.filter.frequency.setTargetAtTime(550 + 500 * filmProgress, audio.current.context.currentTime, 0.18);
-      }
       if (progress !== target) schedule();
     };
     function schedule() { if (!raf) raf = requestAnimationFrame(render); }
@@ -198,15 +154,6 @@ function Film() {
       cancelAnimationFrame(raf);
     };
   }, [portrait]);
-
-  const toggleSound = async () => {
-    try {
-      const breeze = audio.current ??= createBreeze();
-      if (sound) await breeze.context.suspend();
-      else await breeze.context.resume();
-      setSound(!sound);
-    } catch { setSound(false); }
-  };
 
   return (
     <section className="film-run" ref={run} aria-label="A closer look at leaf health">
@@ -225,7 +172,6 @@ function Film() {
         <div className="film-copy film-final"><Titles final /></div>
         <div className="film-controls">
           <a href="#how-it-works"><span className="film-disc"><ArrowDown size={17} /></span>Explore the guide</a>
-          {canSound && <button type="button" aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? <Volume2 size={17} /> : <VolumeX size={17} />} Sound {sound ? "on" : "off"}</button>}
         </div>
         <div className="film-track" aria-hidden="true" />
       </div>

@@ -29,7 +29,7 @@
 }
 .film-nav, .film-controls { position: absolute; left: var(--gutter); right: var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .film-nav { top: 0; padding: clamp(16px, 3.1vh, 32px) 0; border-bottom: 1px solid #ffffff47; z-index: 3; }
-.film-nav nav, .film-brand, .film-scan, .film-controls a, .film-controls button { display: inline-flex; align-items: center; }
+.film-nav nav, .film-brand, .film-scan, .film-controls a { display: inline-flex; align-items: center; }
 .film-brand { gap: .48em; font-size: clamp(21px, 2.1vw, 31px); font-weight: 600; letter-spacing: -.065em; }
 .film-brand svg { width: 1.05em; height: 1.05em; color: #d4e9a3; stroke-width: 1.5; }
 .film-nav nav { gap: clamp(16px, 2.5vw, 44px); font-size: .91rem; }
@@ -52,8 +52,7 @@
 .film-middle { opacity: var(--middle); transform: translateY(calc(-40% + (1 - var(--middle)) * 28px)); }
 .film-final { opacity: var(--final); transform: translateY(calc(-40% + (1 - var(--final)) * 24px)); }
 .film-controls { z-index: 2; bottom: max(31px, env(safe-area-inset-bottom)); font-size: .8rem; font-weight: 500; }
-.film-controls a, .film-controls button { gap: .75rem; }
-.film-controls button { border: 1px solid #ffffff62; padding: .65rem .95rem; border-radius: 2rem; color: inherit; background: #14251e70; cursor: pointer; }
+.film-controls a { gap: .75rem; }
 .film-disc { display: grid; place-items: center; height: 40px; width: 40px; border: 1px solid #ffffff70; border-radius: 50%; }
 .film-track { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: #dee6bb; transform: scaleX(var(--progress,0)); transform-origin: left; }
 .film-still { position: relative; background: #16291d; }
